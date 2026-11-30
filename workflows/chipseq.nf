@@ -417,7 +417,9 @@ workflow CHIPSEQ {
             .set { ch_ip_control_bam_bai }
     } else {
         ch_genome_bam_bai
-            .map { meta, bam, bai -> [ meta, [ bam ], [ bai ] ] } // IP-only: [ meta, [ip_bam], [ip_bai] ]
+            .map { 
+                meta, bam, bai -> 
+                    [ meta, [ bam ], [ bai ] ] } // IP-only: [ meta, [ip_bam], [ip_bai] ]
             .set { ch_ip_control_bam_bai }
     }
 
