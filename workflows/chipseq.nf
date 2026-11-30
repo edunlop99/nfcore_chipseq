@@ -447,7 +447,7 @@ workflow CHIPSEQ {
         ch_macs_gsize = KHMER_UNIQUEKMERS.out.kmers.map { it.text.trim() }
     }
 
-    // Create channels: [ meta, ip_bam, control_bam ]
+    // Create channels: [ meta, ip_bam, control_bam, fraglen ]
     ch_ip_control_bam_bai
         .map {
             meta, bams, bais ->
