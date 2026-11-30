@@ -6,8 +6,10 @@ process MACS3_BDGDIFF {
     label 'process_medium'
 
     // TODO: pin the same MACS3 version the main workflow uses
-    conda "bioconda::macs3"
-    container "quay.io/biocontainers/macs3:<version--build>"
+    conda "${moduleDir}/environment.yml"
+    container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
+        'https://depot.galaxyproject.org/singularity/macs3:3.0.1--py311h0152c62_3':
+        'biocontainers/macs3:3.0.1--py311h0152c62_3' }"
 
     input:
     tuple val(meta), path(t1), path(c1), path(xls1), path(t2), path(c2), path(xls2)

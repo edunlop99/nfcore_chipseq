@@ -5,7 +5,7 @@ process DIFFBIND {
 
     // TODO: pin a DiffBind image. Tags: https://quay.io/repository/biocontainers/bioconductor-diffbind?tab=tags
     conda "bioconda::bioconductor-diffbind"
-    container "quay.io/biocontainers/bioconductor-diffbind:<version--build>"
+    container "quay.io/biocontainers/bioconductor-diffbind:3.20.0--r45ha27e39d_0"
 
     input:
     tuple val(meta), val(metas), path(peaks), path(ip_bams), path(ip_bais),
