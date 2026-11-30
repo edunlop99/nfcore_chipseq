@@ -47,7 +47,7 @@ process DIFFBIND {
 
     printf '%s\\n' ${quoted} > ${prefix}.samplesheet.csv
 
-    diffbind.R \\
+    diffbind.r \\
         --samplesheet=${prefix}.samplesheet.csv \\
         --prefix=${prefix} \\
         --numerator=${meta.numerator} \\
