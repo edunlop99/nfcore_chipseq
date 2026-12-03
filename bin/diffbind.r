@@ -3,7 +3,7 @@
 # DiffBind for a single contrast: two groups of one antibody.
 #
 # Usage:
-#   diffbind.R --samplesheet=FILE --prefix=NAME --numerator=GROUP --denominator=GROUP
+#   diffbind.r --samplesheet=FILE --prefix=NAME --numerator=GROUP --denominator=GROUP
 #              [--peak_type=narrow|broad] [--cores=N] [--fdr=0.05] [--min_overlap=2]
 #
 # The sample sheet (written by the DIFFBIND module) has columns
@@ -99,7 +99,7 @@ scores <- dba.peakset(dba_obj, bRetrieve = TRUE, DataType = DBA_DATA_FRAME)
 write.csv(scores, paste0(prefix, ".consensus_scores.csv"), row.names = FALSE)
 
 safe_plot <- function(expr) tryCatch(expr, error = function(e) message("Plot skipped: ", conditionMessage(e)))
-pdf(paste0(prefix, ".plots.pdf"), width = 8, height = 8)
+pdf(paste0(prefix, ".plots.pdf"), width = 10, height = 10)
 safe_plot(dba.plotHeatmap(dba_obj))                 # sample correlation
 safe_plot(dba.plotPCA(dba_obj, label = DBA_ID))
 safe_plot(dba.plotMA(dba_obj, contrast = 1))
