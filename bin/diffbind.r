@@ -80,7 +80,7 @@ dba_obj$config$doBlacklist <- FALSE
 dba_obj$config$doGreylist  <- FALSE
 
 count_args <- list(dba_obj, minOverlap = min_overlap, bParallel = cores > 1, bSubControl = has_ctrl)
-if (peak_type == "broad") count_args$summits <- FALSE        # don't recenter broad peaks on summits
+count_args$summits <- if (peak_type == "broad") FALSE else 200
 dba_obj <- do.call(dba.count, count_args)
 dba_obj <- dba.normalize(dba_obj)
 
@@ -95,6 +95,17 @@ res <- as.data.frame(dba.report(dba_obj, contrast = 1, th = 1))     # th = 1: ev
 write.csv(res, paste0(prefix, ".results.csv"), row.names = FALSE)
 message(sprintf("%d of %d sites at FDR < %g", sum(res$FDR < fdr, na.rm = TRUE), nrow(res), fdr))
 
+write_bed <- function(d, f) write.table(
+    data.frame(d$seqnames, d$start - 1, d$end, paste0(prefix, "_site", seq_len(nrow(d))), d$Fold),
+    f, sep = "\t", quote = FALSE, row.names = FALSE, col.names = FALSE)
+write_bed(res[res$Fold > 0, ], paste0(prefix, "_gained.bed"))   # higher in group1
+write_bed(res[res$Fold < 0, ], paste0(prefix, "_lost.bed"))     # higher in group2
+
+all_sites <- as.data.frame(dba.report(dba_obj, contrast = 1, th = 1, bUsePval = FALSE))  # th=1 returns every tested site
+bg <- all_sites[all_sites$FDR >= 0.05, ]    # optionally a stricter cut such as FDR >= 0.2 to avoid near-significant sites
+write.table(data.frame(bg$seqnames, bg$start - 1, bg$end, paste0("bg", seq_len(nrow(bg)))),
+            paste0(prefix, "_background.bed"), sep = "\t", quote = FALSE, row.names = FALSE, col.names = FALSE)
+
 scores <- dba.peakset(dba_obj, bRetrieve = TRUE, DataType = DBA_DATA_FRAME)
 write.csv(scores, paste0(prefix, ".consensus_scores.csv"), row.names = FALSE)
 
@@ -104,4 +115,5 @@ safe_plot(dba.plotHeatmap(dba_obj))                 # sample correlation
 safe_plot(dba.plotPCA(dba_obj, label = DBA_ID))
 safe_plot(dba.plotMA(dba_obj, contrast = 1))
 safe_plot(dba.plotVolcano(dba_obj, contrast = 1))
+safe_plot(dba.plotVenn(dba_obj, contrast=1)) 
 invisible(dev.off())

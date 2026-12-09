@@ -10,8 +10,11 @@
 //   One of each                    -> skipped with a warning
 //
 
-include { DIFFBIND      } from '../../modules/local/diffbind'
-include { MACS3_BDGDIFF } from '../../modules/nf-core/macs3/bdgdiff'
+include { DIFFBIND          } from '../../modules/local/diffbind'
+include { MACS3_BDGDIFF     } from '../../modules/nf-core/macs3/bdgdiff'
+include { HOMER_MOTIFS      } from '../../modules/local/homer/motifs'
+include { HOMER_ANNOTATEPEAKS    } from '../../modules/local/homer/annotate'
+include { CENTER_ON_SUMMITS } from '../../modules/local/center_on_summits'
 
 workflow DIFFERENTIAL_BINDING {
 
@@ -19,6 +22,9 @@ workflow DIFFERENTIAL_BINDING {
     ch_peaks_bam_bai   // [ meta, peak, [ ip_bam, control_bam ], [ ip_bai, control_bai ] ]  control optional
     ch_bdg             // [ meta, [ *_treat_pileup.bdg, *_control_lambda.bdg ] ]  from MACS3_CALLPEAK, no --SPMR
     ch_xls             // [ meta, *_peaks.xls ]                                   from MACS3_CALLPEAK
+    ch_summits         // [ meta, *_summits.bed ]  from MACS3_CALLPEAK
+    ch_fasta           // channel: [ fasta ]
+    ch_gtf             // channel: [ gtf ]
     is_narrow_peak     // true = narrowPeak, false = broadPeak
 
     main:
@@ -30,17 +36,23 @@ workflow DIFFERENTIAL_BINDING {
 
     //
     // All files for each sample, grouped per antibody.
-    // sample = [ meta, peak, ip_bam, ip_bai, [ctrl_bam] or [], [ctrl_bai] or [], treat_bdg, ctrl_bdg, xls ]
+    // sample = [ meta, peak, ip_bam, ip_bai, [ctrl_bam] or [], [ctrl_bai] or [], treat_bdg, ctrl_bdg, xls, summits ]
     //
-    ch_by_antibody = ch_peaks_bam_bai
+    ch_samples = ch_peaks_bam_bai
         .map  { meta, peak, bams, bais -> [ meta.id, meta, peak, bams, bais ] }
         .join ( ch_bdg.map { meta, bdgs -> [ meta.id, bdgs ] }, failOnMismatch: true )
         .join ( ch_xls.map { meta, xls  -> [ meta.id, xls  ] }, failOnMismatch: true )
-        .map  { id, meta, peak, bams, bais, bdgs, xls ->
+
+    ch_samples = is_narrow_peak
+        ? ch_samples.join ( ch_summits.map { meta, s -> [ meta.id, s ] }, failOnMismatch: true )
+        : ch_samples.map  { it + [ [] ] }      // placeholder at the summits position
+
+    ch_by_antibody = ch_samples
+        .map { id, meta, peak, bams, bais, bdgs, xls, summits ->
             [ meta.antibody, [ meta, peak, bams[0], bais[0], bams.drop(1), bais.drop(1),
-                               bdgs.find { it.name.endsWith('_treat_pileup.bdg') },
-                               bdgs.find { it.name.endsWith('_control_lambda.bdg') },
-                               xls ] ]
+                            bdgs.find { it.name.endsWith('_treat_pileup.bdg') },
+                            bdgs.find { it.name.endsWith('_control_lambda.bdg') },
+                            xls, summits ] ]
         }
         .groupTuple()
 
@@ -95,7 +107,7 @@ workflow DIFFERENTIAL_BINDING {
     DIFFBIND (
         ch_contrasts.diffbind.map { cmeta, num, den ->
             def s = num + den
-            [ cmeta,
+            [ cmeta + [method: 'diffbind'],
               s.collect { it[0] }, s.collect { it[1] }, s.collect { it[2] }, s.collect { it[3] },
               s.collect { it[4] ? it[4][0].name : '' },
               s.collect { it[4] }.flatten().unique(),    // shared controls staged once
@@ -110,10 +122,71 @@ workflow DIFFERENTIAL_BINDING {
     //
     MACS3_BDGDIFF (
         ch_contrasts.bdgdiff.map { cmeta, num, den ->
-            [ cmeta, den[0][6], den[0][7], den[0][8], num[0][6], num[0][7], num[0][8] ]
+            [ cmeta + [method: 'bdgdiff'], den[0][6], den[0][7], den[0][8], num[0][6], num[0][7], num[0][8] ]
         }
     )
     ch_versions = ch_versions.mix(MACS3_BDGDIFF.out.versions.first())
+
+    //
+    // Homer analysis on differentially bound regions
+    //
+
+    ch_db_bg = DIFFBIND.out.background.map { m, b -> [ m.id, b.countLines() >= 200 ? b : [] ] }
+
+    ch_db_targets = DIFFBIND.out.gained.map { m, b -> [ m.id, m + [ method: 'diffbind', direction: 'up'   ], b ] }
+        .mix( DIFFBIND.out.lost .map { m, b -> [ m.id, m + [ method: 'diffbind', direction: 'down' ], b ] } )
+        .combine( ch_db_bg, by: 0 )
+        .map { id, m, b, bg -> [ m, b, bg ] }
+
+    ch_summits_by_contrast = ch_contrasts.bdgdiff.map { cmeta, num, den ->
+        [ cmeta.id, den[0][9], num[0][9] ]    // [ id, reference summits, compared summits ]
+    }
+
+    // center MACS3_BDGDIFF outputs on summits
+    ch_bdg_regions = MACS3_BDGDIFF.out.cond1 .map { m, f -> [ m.id, m + [ direction: 'down'   ], f ] }
+        .mix( MACS3_BDGDIFF.out.cond2  .map { m, f -> [ m.id, m + [ direction: 'up'     ], f ] },
+            MACS3_BDGDIFF.out.common .map { m, f -> [ m.id, m + [ direction: 'common' ], f ] } )
+        .combine( ch_summits_by_contrast, by: 0 )      // adds s_ref, s_cmp
+        .map { id, m, f, s_ref, s_cmp ->
+            [ m, f, m.direction == 'up' ? s_cmp : s_ref ]   // common uses the reference sample's summits
+        }
+        .filter { m, f, s -> m.direction == 'common' || f.size() > 0 }   // skip empty target sets
+
+    if (is_narrow_peak) {
+        CENTER_ON_SUMMITS ( ch_bdg_regions )
+        ch_versions = ch_versions.mix(CENTER_ON_SUMMITS.out.versions.first())
+    }
+
+    // narrow: summit-centered regions; broad: raw bdgdiff regions (drop the summits element)
+    ch_bdg_final = is_narrow_peak
+        ? CENTER_ON_SUMMITS.out.bed
+        : ch_bdg_regions.map { m, f, s -> [ m, f ] }
+
+    ch_bdg_bg = ch_bdg_final
+        .filter { m, b -> m.direction == 'common' }
+        .map    { m, b -> [ m.id, b.countLines() >= 200 ? b : [] ] }
+
+    ch_bdg_targets = ch_bdg_final
+        .filter { m, b -> m.direction != 'common' }
+        .map    { m, b -> [ m.id, m, b ] }
+        .combine( ch_bdg_bg, by: 0 )
+        .map    { id, m, b, bg -> [ m, b, bg ] }
+
+    ch_motif_in = ch_db_targets
+        .mix(ch_bdg_targets)                          // both are [ meta, bed, bg ]
+        .filter { m, b, bg -> b.countLines() >= 50 }
+
+    HOMER_MOTIFS (
+        ch_motif_in,
+        ch_fasta
+    )
+
+    HOMER_ANNOTATEPEAKS (
+        ch_motif_in.map { m, b, bg -> [ m, b ] },     // background isn't relevant here
+        ch_fasta,
+        ch_gtf
+    )
+    ch_versions = ch_versions.mix(HOMER_MOTIFS.out.versions.first(), HOMER_ANNOTATEPEAKS.out.versions.first())
 
     emit:
     diffbind_sheet   = DIFFBIND.out.samplesheet

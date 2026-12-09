@@ -532,6 +532,9 @@ workflow CHIPSEQ {
             ch_diff_input,
             BAM_PEAKS_CALL_QC_ANNOTATE_MACS3_HOMER.out.bedgraph,
             BAM_PEAKS_CALL_QC_ANNOTATE_MACS3_HOMER.out.xls,
+            BAM_PEAKS_CALL_QC_ANNOTATE_MACS3_HOMER.out.bed, // *.bed summits file
+            ch_fasta,
+            ch_gtf,
             params.narrow_peak
         )
         ch_versions = ch_versions.mix(DIFFERENTIAL_BINDING.out.versions)

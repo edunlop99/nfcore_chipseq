@@ -19,6 +19,9 @@ process DIFFBIND {
     tuple val(meta), path("*.consensus_scores.csv") , emit: scores  , optional: true
     tuple val(meta), path("*.plots.pdf")            , emit: plots   , optional: true
     tuple val(meta), path("*.dba.rds")              , emit: rds     , optional: true
+    tuple val(meta), path("*_gained.bed")           , emit: gained
+    tuple val(meta), path("*_lost.bed")             , emit: lost
+    tuple val(meta), path("*_background.bed")        , emit: background
     tuple val(meta), path("*.log.txt")              , emit: log
     path "versions.yml"                             , emit: versions
 
