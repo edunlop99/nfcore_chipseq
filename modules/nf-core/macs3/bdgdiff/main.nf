@@ -33,9 +33,13 @@ process MACS3_BDGDIFF {
     # Paired-end (BAMPE) runs report "fragments" instead of "tags".
     depth() {
         local t c
-        t=\$(grep -E '^# (tags|fragments) after filtering in treatment' "\$1" | awk -F': ' '{print \$2}')
-        c=\$(grep -E '^# (tags|fragments) after filtering in control'   "\$1" | awk -F': ' '{print \$2}')
-        if [ -z "\$t" ]; then echo "Could not read depth from \$1" >&2; exit 1; fi
+        t=\$(grep -iE '^#[[:space:]]*(total )?(tags|fragments)( after filtering)? in treatment' "\$1" | tr -d '\\r' | sed 's/.*:[[:space:]]*//' | tail -n1)
+        c=\$(grep -iE '^#[[:space:]]*(total )?(tags|fragments)( after filtering)? in control'   "\$1" | tr -d '\\r' | sed 's/.*:[[:space:]]*//' | tail -n1)
+        if [ -z "\$t" ]; then
+            echo "Could not read depth from \$1. Header was:" >&2
+            grep '^#' "\$1" | head -40 >&2
+            exit 1
+        fi
         [ -z "\$c" ] && c=\$t
         awk -v t="\$t" -v c="\$c" 'BEGIN { m = (t < c ? t : c); printf "%.6f", m / 1000000 }'
     }
