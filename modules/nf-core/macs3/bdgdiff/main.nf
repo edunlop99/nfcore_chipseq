@@ -3,7 +3,7 @@
 //          <prefix>_common.bed, and <prefix>.contrast.tsv recording which group is cond1/cond2.
 process MACS3_BDGDIFF {
     tag "${meta.id}"
-    label 'process_medium'
+    label 'process_low'
 
     // TODO: pin the same MACS3 version the main workflow uses
     conda "${moduleDir}/environment.yml"
