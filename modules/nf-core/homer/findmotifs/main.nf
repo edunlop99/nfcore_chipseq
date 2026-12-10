@@ -22,7 +22,7 @@ process HOMER_FINDMOTIFS {
 
     script:
     def args = task.ext.args ?: ''
-    prefix   = task.ext.prefix ?: "${meta.id}_motifs"
+    prefix   = task.ext.prefix ?: "motifs_${meta.direction}"
     def VERSION = '4.11'
     def bg_arg = bg ? "-bg ${bg}" : ''
     """
