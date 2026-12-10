@@ -111,7 +111,7 @@ workflow BAM_PEAKS_CALL_QC_ANNOTATE_MACS3_HOMER {
             //
             // Find motifs with HOMER
             //
-            ch_motif_input = MACS3_CALLPEAK.out.bed 
+            ch_motif_input = MACS3_CALLPEAK.out.bed.map { meta, bed -> [ meta, bed, [] ] }
             HOMER_FINDMOTIFS (
                 ch_motif_input,
                 ch_fasta

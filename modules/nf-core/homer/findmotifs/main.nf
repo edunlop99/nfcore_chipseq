@@ -9,7 +9,7 @@ process HOMER_FINDMOTIFS {
         'biocontainers/homer:4.11--pl526hc9558a2_3' }"
 
     input:
-    tuple val(meta), path(peaks)
+    tuple val(meta), path(peaks), path(bg)
     path fasta
 
     output:
@@ -24,6 +24,7 @@ process HOMER_FINDMOTIFS {
     def args = task.ext.args ?: ''
     prefix   = task.ext.prefix ?: "${meta.id}_motifs"
     def VERSION = '4.11'
+    def bg_arg = bg ? "-bg ${bg}" : ''
     """
     mkdir -p preparsed
 
@@ -33,6 +34,7 @@ process HOMER_FINDMOTIFS {
         ${prefix} \\
         -p ${task.cpus} \\
         -preparsedDir preparsed \\
+        ${bg_arg} \\
         ${args}
 
     cat <<-END_VERSIONS > versions.yml
