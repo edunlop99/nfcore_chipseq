@@ -10,11 +10,11 @@
 //   One of each                    -> skipped with a warning
 //
 
-include { DIFFBIND          } from '../../modules/local/diffbind'
-include { MACS3_BDGDIFF     } from '../../modules/nf-core/macs3/bdgdiff'
-include { HOMER_MOTIFS      } from '../../modules/local/homer/motifs'
-include { HOMER_ANNOTATEPEAKS    } from '../../modules/local/homer/annotate'
-include { CENTER_ON_SUMMITS } from '../../modules/local/center_on_summits'
+include { DIFFBIND               } from '../../modules/local/diffbind.nf'
+include { MACS3_BDGDIFF          } from '../../modules/nf-core/macs3/bdgdiff'
+include { HOMER_MOTIFS           } from '../../modules/nf-core/homer/findmotifs'
+include { HOMER_ANNOTATEPEAKS    } from '../../modules/nf-core/homer/annotatepeaks'
+include { CENTER_ON_SUMMITS      } from '../../modules/local/center_on_summits.nf'
 
 workflow DIFFERENTIAL_BINDING {
 
