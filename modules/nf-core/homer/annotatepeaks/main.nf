@@ -1,6 +1,6 @@
 process HOMER_ANNOTATEPEAKS {
     tag "$meta.id"
-    label 'process_medium'
+    label 'process_low'
 
     // WARN: Version information not provided by tool on CLI. Please update version string below when bumping container versions.
     conda "${moduleDir}/environment.yml"
@@ -15,7 +15,7 @@ process HOMER_ANNOTATEPEAKS {
 
     output:
     tuple val(meta), path("*annotatePeaks.txt"), emit: txt
-    tuple val(meta), path("*annStats.txt"), emit: stats, optional: true
+    tuple val(meta), path("*annStats.txt")     , emit: stats, optional: true
     path  "versions.yml"                       , emit: versions
 
     when:
