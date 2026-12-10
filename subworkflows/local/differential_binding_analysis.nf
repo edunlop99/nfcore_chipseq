@@ -176,7 +176,7 @@ workflow DIFFERENTIAL_BINDING {
         .mix(ch_bdg_targets)                          // both are [ meta, bed, bg ]
         .filter { m, b, bg -> b.countLines() >= 50 }
 
-    HOMER_MOTIFS (
+    HOMER_FINDMOTIFS (
         ch_motif_in,
         ch_fasta
     )
@@ -186,7 +186,7 @@ workflow DIFFERENTIAL_BINDING {
         ch_fasta,
         ch_gtf
     )
-    ch_versions = ch_versions.mix(HOMER_MOTIFS.out.versions.first(), HOMER_ANNOTATEPEAKS.out.versions.first())
+    ch_versions = ch_versions.mix(HOMER_FINDMOTIFS.out.versions.first(), HOMER_ANNOTATEPEAKS.out.versions.first())
 
     emit:
     diffbind_sheet   = DIFFBIND.out.samplesheet
