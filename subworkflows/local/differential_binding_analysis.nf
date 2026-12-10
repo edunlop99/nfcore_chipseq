@@ -173,7 +173,8 @@ workflow DIFFERENTIAL_BINDING {
         .map    { id, m, b, bg -> [ m, b, bg ] }
 
     ch_motif_in = ch_db_targets
-        .mix(ch_bdg_targets)                          // both are [ meta, bed, bg ]
+        .mix(ch_bdg_targets)
+        .map { m, b, bg -> [ m, b, (bg && bg.countLines() >= 2 * b.countLines()) ? bg : [] ] } // ensure background has at least twice as many lines as target, otherwise default to empty background
         .filter { m, b, bg -> b.countLines() >= 50 }
 
     HOMER_FINDMOTIFS (
