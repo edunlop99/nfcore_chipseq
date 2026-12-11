@@ -110,9 +110,9 @@ scores <- dba.peakset(dba_obj, bRetrieve = TRUE, DataType = DBA_DATA_FRAME)
 write.csv(scores, paste0(prefix, ".consensus_scores.csv"), row.names = FALSE)
 
 safe_plot <- function(expr) tryCatch(expr, error = function(e) message("Plot skipped: ", conditionMessage(e)))
-pdf(paste0(prefix, ".plots.pdf"), width = 10, height = 10)
-safe_plot(dba.plotHeatmap(dba_obj))                 # sample correlation
-safe_plot(dba.plotPCA(dba_obj, label = DBA_ID))
+pdf(paste0(prefix, ".plots.pdf"), width = 10, height = 10, pointsize = 10) # increase size and decrease font
+safe_plot(dba.plotHeatmap(dba_obj, margin = 18))                 # sample correlation; increased margin for readability
+safe_plot(dba.plotPCA(dba_obj, label = DBA_ID, labelSize = 0.6)) # decrease label size for readability
 safe_plot(dba.plotMA(dba_obj, contrast = 1))
 safe_plot(dba.plotVolcano(dba_obj, contrast = 1))
 safe_plot(dba.plotVenn(dba_obj, contrast=1)) 

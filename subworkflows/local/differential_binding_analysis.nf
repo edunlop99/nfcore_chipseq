@@ -44,8 +44,8 @@ workflow DIFFERENTIAL_BINDING {
         .join ( ch_xls.map { meta, xls  -> [ meta.id, xls  ] }, failOnMismatch: true )
 
     ch_samples = is_narrow_peak
-        ? ch_samples.join ( ch_summits.map { meta, s -> [ meta.id, s ] }, failOnMismatch: true )
-        : ch_samples.map  { it + [ [] ] }      // placeholder at the summits position
+        ? ch_samples.join ( ch_summits.map { meta, s -> [ meta.id, s ] }, failOnMismatch: true ) // should pair per-sample
+        : ch_samples.map  { it + [ [] ] }      // placeholder at the summits position for broad peaks
 
     ch_by_antibody = ch_samples
         .map { id, meta, peak, bams, bais, bdgs, xls, summits ->
